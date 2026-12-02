@@ -1363,6 +1363,22 @@ const App = {
     return courses.slice(0, this._searchResultLimit(query));
   },
 
+  // The "Offered" line of a course card: a row per campus (Qatar first), then
+  // "Earlier" (or "Other") for the semesters whose campus is not recorded. A
+  // course with no campus at all keeps the plain list.
+  _offeredByCampusHtml(course) {
+    const { campuses, other } = courseOfferedByCampus(course);
+    const list = codes => codes.map(c => esc(semesterLabel(c))).join(' · ');
+    if (!campuses.length) return other ? list(other.codes) : 'Not listed';
+    const rows = campuses.map(r =>
+      `<span class="cc-offered-row"><span class="cc-offered-campus">${esc(r.campus)}</span><span>${list(r.codes)}</span></span>`);
+    if (other) {
+      rows.push(`<span class="cc-offered-row"><span class="cc-offered-campus">${other.earlier ? 'Earlier' : 'Other'}</span>`
+        + `<span>${list(other.codes)} <span class="cc-offered-note">(campus not recorded)</span></span></span>`);
+    }
+    return rows.join('');
+  },
+
   _searchResultLimit(query) {
     const t = (query || '').trim();
     if (/^\d{1,2}-?\d{0,3}$/.test(t)) return 20;
@@ -2438,9 +2454,10 @@ const App = {
     this._navRecord();
 
     const deptName = getDeptName(course.course_code);
-    // Every semester the course ran in: its SOC sections (also of semesters
-    // that left the SOC) and the catalog's history.
-    const semesters = sortSemesters(getCourseOfferings(course).map(o => o.semester_code).concat(course.offered || []).filter(Boolean));
+    // Every semester the course ran in, by campus where the SOC says which
+    // (courseOfferedByCampus): one line per campus, then the catalog's older
+    // semesters, whose campus is not recorded.
+    const offeredHtml = this._offeredByCampusHtml(course);
     const prereq = formatPrereq(course.prerequisites);
     const profile = this.profile;
     const facultyView = isFaculty(profile);
@@ -2472,7 +2489,7 @@ const App = {
     // About column rows
     const aboutRows = `
       <div class="cc-kv"><span class="cc-k">Dept</span><span class="cc-v">${esc(deptName)} (${esc(course.course_code.split('-')[0])})</span></div>
-      <div class="cc-kv"><span class="cc-k">Offered</span><span class="cc-v">${semesters.length ? semesters.map(s => esc(semesterLabel(s))).join(' · ') : 'Not listed'}</span></div>
+      <div class="cc-kv"><span class="cc-k">Offered</span><span class="cc-v">${offeredHtml}</span></div>
       <div class="cc-kv"><span class="cc-k">Where</span><span class="cc-v">${whereStr}</span></div>
       <div class="cc-kv"><span class="cc-k">Prereq</span><span class="cc-v">${prereq ? esc(prereq) : '<em>None</em>'}</span></div>
     `;

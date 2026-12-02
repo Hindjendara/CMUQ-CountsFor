@@ -1053,6 +1053,39 @@ function courseHasMatchingOffering(course, filters) {
   return filterOfferings(all, filters).length > 0;
 }
 
+/**
+ * The semesters a course ran in, by campus, for the "Offered" line of its card.
+ * The Schedule of Classes gives each section's campus, so its semesters (Fall
+ * 2025 onward) are split: Qatar, then Pittsburgh, then any other campus, each
+ * newest first. The catalog's older history (`offered`) has no campus: those
+ * semesters are `other`, never put on a campus. `other.earlier` is true when
+ * they are all older than every semester with a campus (the card says
+ * "Earlier"; otherwise "Other"). Cancelled sections do not count.
+ * Returns { campuses: [{ campus: 'Qatar', codes: ['F26', 'F25'] }, ...],
+ *           other: { codes: ['S25', ...], earlier: true } or null }.
+ */
+function courseOfferedByCampus(course) {
+  const byCampus = new Map();
+  const known = new Set();
+  for (const o of getCourseOfferings(course)) {
+    const code = o && !o.cancelled && normalizeSemesterCode(o.semester_code);
+    if (!code) continue;
+    known.add(code);
+    const campus = o.campus || 'Other campus';
+    if (!byCampus.has(campus)) byCampus.set(campus, []);
+    byCampus.get(campus).push(code);
+  }
+  const order = c => (c === 'Qatar' ? 0 : c === 'Pittsburgh' ? 1 : 2);
+  const campuses = [...byCampus.keys()]
+    .sort((a, b) => order(a) - order(b) || a.localeCompare(b))
+    .map(campus => ({ campus, codes: sortSemesters(byCampus.get(campus)) }));
+  const history = (Array.isArray(course && course.offered) ? course.offered : []).map(normalizeSemesterCode);
+  const rest = sortSemesters(history.filter(c => c && !known.has(c)));
+  if (!rest.length) return { campuses, other: null };
+  const oldestKnown = Math.min(...[...known].map(semesterRank));
+  return { campuses, other: { codes: rest, earlier: !known.size || rest.every(c => semesterRank(c) < oldestKnown) } };
+}
+
 // ── Course search ────────────────────────────────────────────
 // Short words a title may leave out or spell differently ("&" for "and").
 const SEARCH_SKIP_WORDS = new Set(['and', '&', 'of', 'the', 'to', 'in', 'for', 'a', 'an', 'on', 'with']);

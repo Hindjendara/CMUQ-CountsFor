@@ -985,3 +985,26 @@ test('courseSearchRank: a number, or every word of the title in any order, never
   assertEqual(courseSearchRank(team, '15-122'), -1);
   assertEqual(courseSearchRank(null, 'team'), -1);
 });
+
+test('courseOfferedByCampus: the SOC semesters by campus, the older ones apart, never given a campus', () => {
+  const off = (semester_code, campus, extra) => Object.assign({ semester_code, campus, section: 'A' }, extra);
+  const team = { course_code: '70-341', offered: ['F23', 'S24', 'F24', 'S25', 'F25', 'F26'],
+    offerings: [off('F26', 'Pittsburgh'), off('F26', 'Qatar'), off('F25', 'Pittsburgh'), off('F25', 'Qatar'), off('F26', 'Qatar', { section: 'W2' })] };
+  assertEqual(courseOfferedByCampus(team), {
+    campuses: [{ campus: 'Qatar', codes: ['F26', 'F25'] }, { campus: 'Pittsburgh', codes: ['F26', 'F25'] }],
+    other: { codes: ['S25', 'F24', 'S24', 'F23'], earlier: true },
+  });
+  const pittsOnly = { course_code: '88-341', offered: ['F25'], offerings: [off('S26', 'Pittsburgh')] };
+  assertEqual(courseOfferedByCampus(pittsOnly), {
+    campuses: [{ campus: 'Pittsburgh', codes: ['S26'] }],
+    other: { codes: ['F25'], earlier: true },
+  }, 'Fall 2025 from the catalog, with no SOC section: no campus');
+  const gap = { course_code: '82-104', offered: ['F25', 'S26'], offerings: [off('S26', 'Qatar'), off('S27', 'Qatar')] };
+  assertEqual(courseOfferedByCampus(gap).other, { codes: ['F25'], earlier: true });
+  const inside = { course_code: '76-299', offered: ['S26'], offerings: [off('F25', 'Qatar'), off('F26', 'Qatar')] };
+  assertEqual(courseOfferedByCampus(inside).other, { codes: ['S26'], earlier: false }, 'between semesters with a campus: "Other", not "Earlier"');
+  const old = { course_code: '15-100', offered: ['S19', 'F18'], offerings: [] };
+  assertEqual(courseOfferedByCampus(old), { campuses: [], other: { codes: ['S19', 'F18'], earlier: true } });
+  const cancelled = { course_code: '15-101', offered: [], offerings: [off('S27', 'Qatar', { cancelled: true })] };
+  assertEqual(courseOfferedByCampus(cancelled), { campuses: [], other: null }, 'a cancelled section is not an offering');
+});
