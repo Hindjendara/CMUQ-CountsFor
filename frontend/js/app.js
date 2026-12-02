@@ -1363,17 +1363,24 @@ const App = {
     return courses.slice(0, this._searchResultLimit(query));
   },
 
-  // The "Offered" line of a course card: a row per campus, Qatar first, then
-  // Remote, so a student sees when it is usually taught in Qatar, in
-  // Pittsburgh and online.
-  // Only the Schedule of Classes says the campus; the catalog's older
-  // semesters (no campus) are not shown.
+  // The "Offered" line of a course card: always a row for Qatar, one for
+  // Pittsburgh and one for Remote ("Not offered" when it has none), so a
+  // student sees when it is usually taught in Qatar, in Pittsburgh and online,
+  // and also where it is not. Only the Schedule of Classes says the campus
+  // (Fall 2025 onward); the catalog's older semesters are not shown. A course
+  // with no section at all keeps one line.
   _offeredByCampusHtml(course) {
     const campuses = courseOfferedByCampus(course);
     if (!campuses.length) return 'Not on the current schedule';
-    return campuses.map(r =>
-      `<span class="cc-offered-row"><span class="cc-offered-campus">${esc(r.campus)}</span>`
-      + `<span>${r.codes.map(c => esc(semesterLabel(c))).join(' · ')}</span></span>`).join('');
+    const found = new Map(campuses.map(r => [r.campus, r.codes]));
+    const others = campuses.map(r => r.campus).filter(c => !['Qatar', 'Pittsburgh', 'Remote'].includes(c));
+    return ['Qatar', 'Pittsburgh', ...others, 'Remote'].map(campus => {
+      const codes = found.get(campus) || [];
+      const value = codes.length
+        ? codes.map(c => esc(semesterLabel(c))).join(' · ')
+        : '<span class="cc-offered-none">Not offered</span>';
+      return `<span class="cc-offered-row"><span class="cc-offered-campus">${esc(campus)}</span><span>${value}</span></span>`;
+    }).join('');
   },
 
   _searchResultLimit(query) {

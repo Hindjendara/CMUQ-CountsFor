@@ -4625,3 +4625,4 @@ button.adm-stat { display: flex; flex-direction: column; justify-content: flex-s
 .cc-offered-row { display: flex; gap: 10px; }
 .cc-offered-row + .cc-offered-row { margin-top: 3px; }
 .cc-offered-campus { flex-shrink: 0; min-width: 76px; font-weight: 600; color: var(--text-secondary); }
+.cc-offered-none { color: var(--text-tertiary); }

@@ -1605,8 +1605,11 @@ test('course card: "Offered" has a line for Qatar, Pittsburgh and Remote, nothin
     { semester_code: 'M26', campus: 'Pittsburgh', modality: 'Remote', section: 'R' }] });
   const { App } = await loadSemesterApp(semesterCatalog(team));
   const html = App._offeredByCampusHtml(lookupCourseIn(App, '70-341'));
-  const rows = [...html.matchAll(/<span class="cc-offered-campus">([^<]+)<\/span><span>([^<]*)<\/span>/g)].map(m => m[1] + ': ' + m[2]);
-  assertEqual(rows, ['Qatar: Fall 2026', 'Pittsburgh: Fall 2026 · Fall 2025', 'Remote: Summer 2026']);
+  const rowsOf = h => [...h.matchAll(/<span class="cc-offered-campus">([^<]+)<\/span><span>(.*?)<\/span><\/span>/g)].map(m => m[1] + ': ' + m[2].replace(/<[^>]+>/g, ''));
+  assertEqual(rowsOf(html), ['Qatar: Fall 2026', 'Pittsburgh: Fall 2026 · Fall 2025', 'Remote: Summer 2026']);
   assertFalse(/Spring 2025|Earlier|not recorded/.test(html), 'the older catalog semester, with no campus, is not shown');
+  const pittsOnly = { course_code: '15-122', offerings: [{ semester_code: 'F26', campus: 'Pittsburgh', modality: 'In Person', section: 'A' }] };
+  assertEqual(rowsOf(App._offeredByCampusHtml(pittsOnly)), ['Qatar: Not offered', 'Pittsburgh: Fall 2026', 'Remote: Not offered'],
+    'all three rows always, so a student also sees where it is not taught');
   assertEqual(App._offeredByCampusHtml({ course_code: '15-100', offered: ['S19'], offerings: [] }), 'Not on the current schedule');
 });

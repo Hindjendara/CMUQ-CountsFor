@@ -534,7 +534,7 @@ On the server these go in `/etc/countsfor/scraper.env` (template `deploy/scraper
 |---|---|
 | `<meta name="cf-google-client-id">` in both | Google OAuth client ID (public). |
 | `<meta name="cf-build">` in `app.html` | Cache tag appended to the data files (`data/courses.json`, `data/minors.json`, and `data/requirement_buckets.json` for the admin course editor). Bumped by `scripts/bump_cf_build.py`. |
-| `?v=...` on script and CSS tags | Manual cache busting, in `app.html` and `index.html` (today `?v=release-2026-12-02e`). `scripts/bump_cf_build.py` bumps both pages. **Bump it with every change to a JS or CSS file:** since November 20, 2026 Apache tells browsers to keep a tagged script or stylesheet for a year without asking again (15.10), so without a new tag people keep the old file. |
+| `?v=...` on script and CSS tags | Manual cache busting, in `app.html` and `index.html` (today `?v=release-2026-12-02f`). `scripts/bump_cf_build.py` bumps both pages. **Bump it with every change to a JS or CSS file:** since November 20, 2026 Apache tells browsers to keep a tagged script or stylesheet for a year without asking again (15.10), so without a new tag people keep the old file. |
 | `localStorage['cf_backend_override']` | Per-browser backend URL override for debugging (3.3). There is no backend URL in the HTML: the API is on the page's own origin. |
 
 ---
@@ -869,7 +869,7 @@ In the home page's **Find a course** box the semester, campus and format filters
 
 ### 8.14 Course card: "Offered" by campus and Remote
 
-Since December 2, 2026 the "Offered" line of a course card has a row for Qatar, one for Pittsburgh and one for Remote, so a student sees when a course is usually taught in Qatar, in Pittsburgh and online (`courseOfferedByCampus()` in `js/data.js`, drawn by `App._offeredByCampusHtml()`). For 15-210:
+Since December 2, 2026 the "Offered" line of a course card always has a row for Qatar, one for Pittsburgh and one for Remote, "Not offered" when a row has no semester, so a student sees when a course is usually taught in Qatar, in Pittsburgh and online, and also where it is not (88-341: "Qatar: Not offered") (`courseOfferedByCampus()` in `js/data.js`, drawn by `App._offeredByCampusHtml()`). For 15-210:
 
 ```
 Offered   Qatar        Spring 2027 · Spring 2026
@@ -877,7 +877,7 @@ Offered   Qatar        Spring 2027 · Spring 2026
           Remote       Spring 2027 · Fall 2026 · Spring 2026 · Fall 2025
 ```
 
-- **Source:** the Schedule of Classes sections (`offerings`), which give each section's campus and format. In-person and hybrid sections count for their campus; remote sections count only for Remote, whatever campus lists them, so a course taught only online is not shown as taught in Pittsburgh. Newest first; cancelled sections left out. A course with no section shows "Not on the current schedule".
+- **Source:** the Schedule of Classes sections (`offerings`), which give each section's campus and format. In-person and hybrid sections count for their campus; remote sections count only for Remote, whatever campus lists them, so a course taught only online is not shown as taught in Pittsburgh. Newest first; cancelled sections left out. "Not offered" means no section since the record starts (Fall 2025 on December 2, 2026). A course with no section at all shows one line, "Not on the current schedule".
 - **Not shown:** the catalog's older history (`offered`, Fall 2015 to Spring 2025), which has no campus or format. Hind chose on December 2, 2026 to show only the campus rows rather than those semesters on a row of their own.
 - **Grows every year:** `scrape_soc.py` keeps every semester after it leaves the SOC form (it starts from the live `soc.json`), and reconcile keeps their sections in `offerings`, so each new semester adds to the rows with its campus and format. On December 2, 2026 `soc.json` held Summer 2025 to Spring 2027 (Summer 2025's rows were malformed and are not in the catalog, 21.2 item 9). Nothing else is needed for the history to build up, as long as the daily update runs (15.x, `/etc/cron.d/countsfor`, 3 pm) and `soc.json` is never replaced by a fresh scrape.
 - **Where** (the campus flags) is unchanged. Before, every semester was in one merged list.
