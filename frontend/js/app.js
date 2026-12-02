@@ -1342,16 +1342,21 @@ const App = {
   // ── Course search (the home search box and the one in the navbar) ──
   // Every course the query matches (courseSearchRank in data.js, or `extra`,
   // which the navbar search uses for requirement and department names), best
-  // match first. The filters play no part: a student who searches finds the
-  // course whatever semester, campus or format is chosen; the filters only
-  // change the sections its card shows. Hidden courses stay hidden.
-  _findCourses(query, extra) {
+  // match first. Hidden courses stay hidden.
+  // The home page's "Find a course" box ignores the filters: a student finds
+  // the course whatever semester, campus or format is chosen, and the filters
+  // only change the sections its card shows. The navbar search keeps them
+  // (opts.filtered), as the requirement tree does: in the planner it adds
+  // courses of the semester shown. An exact course number shows either way.
+  _findCourses(query, extra, opts) {
+    const filters = opts && opts.filtered ? this._filterParams() : null;
     const found = [];
     for (const c of this.courses || []) {
       if (isCourseHidden(c)) continue;
       let rank = courseSearchRank(c, query);
       if (rank < 0 && extra && extra(c)) rank = 4;
-      if (rank >= 0) found.push({ c, rank });
+      if (rank < 0 || (filters && !courseHasMatchingOffering(c, filters))) continue;
+      found.push({ c, rank });
     }
     found.sort((a, b) => a.rank - b.rank || a.c.course_code.localeCompare(b.c.course_code));
     const courses = this._ensureExactCourseInResults(found.map(x => x.c), query);
@@ -1524,7 +1529,7 @@ const App = {
     if (q.replace(/-/g, '').length < 2) { ta.classList.remove('visible'); return; }
 
     // The number and the title (courseSearchRank), then requirement and
-    // department names. Not the filters (_findCourses).
+    // department names, among the courses the filters show (_findCourses).
     const results = App._findCourses(raw, c => {
       if (c.requirements) {
         for (const majorCode of MAJOR_ORDER) {
@@ -1534,7 +1539,7 @@ const App = {
         }
       }
       return getDeptName(c.course_code).toLowerCase().includes(q);
-    });
+    }, { filtered: true });
     App._searchResults = results;
     App._searchIdx = -1;
 

@@ -1058,10 +1058,8 @@ function courseHasMatchingOffering(course, filters) {
 const SEARCH_SKIP_WORDS = new Set(['and', '&', 'of', 'the', 'to', 'in', 'for', 'a', 'an', 'on', 'with']);
 
 /**
- * How well a course matches what was typed in a course search, lower first.
- * The semester, campus and format filters play no part: a search finds every
- * course, and the filters only change which sections a course shows.
- * Ranks:
+ * How well a course matches what was typed in a course search, lower first
+ * (App._findCourses decides whether the filters apply). Ranks:
  * 0 its number starts with the query, or its title is the query; 1 its number
  * holds the query; 2 its title holds the query as typed; 3 its title holds
  * every word of it, in any order ("team leadership" finds "Team Dynamics and

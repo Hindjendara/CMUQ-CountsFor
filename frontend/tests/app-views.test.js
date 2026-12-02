@@ -1577,15 +1577,19 @@ test('search: a course is found by number or by the words of its title, whatever
   assertEqual(codes('15-1'), ['15-112', '15-122'], 'every course of the number, not just those taught then');
 });
 
-test('search: both search boxes list the course, and its card still shows only the sections of the semester shown', async () => {
+test('search: Find a course lists it under any semester; the navbar search keeps the filters; the card shows the sections of the semester shown', async () => {
   const { App, ctx, document } = await loadSemesterApp(semesterCatalog(TEAM_COURSE));
   ctx.setTimeout = fn => { fn(); return 0; };
-  if (!document.getElementById('typeahead')) document.live.set('typeahead', fakeElement('typeahead'));
-  App.handleSearch('team leadership');
-  assertTrue(document.getElementById('typeahead').innerHTML.includes('70-341'), 'the search in the navbar');
   document.live.set('homeTypeahead', fakeElement('homeTypeahead'));
   App.handleUnifiedSearch('team leadership');
-  assertTrue(document.getElementById('homeTypeahead').innerHTML.includes('70-341'), 'the search on the home page');
+  assertTrue(document.getElementById('homeTypeahead').innerHTML.includes('70-341'), 'Find a course, under Spring 2027');
+  if (!document.getElementById('typeahead')) document.live.set('typeahead', fakeElement('typeahead'));
+  const navbar = q => { App.handleSearch(q); return document.getElementById('typeahead').innerHTML; };
+  assertFalse(navbar('team leadership').includes('70-341'), 'the navbar search, under Spring 2027: taught in Fall 2026');
+  assertTrue(navbar('70-341').includes('70-341'), 'its exact number shows anyway');
+  App.activeSemester = 'F26';
+  assertTrue(navbar('leadership team').includes('70-341'), 'the navbar search under Fall 2026, by the words of the title');
+  App.activeSemester = 'S27';
   const course = lookupCourseIn(App, '70-341');
   assertEqual(App._visibleOfferingGroups(course).length, 0, 'no section in Spring 2027: the filters still decide the sections');
   App.activeSemester = 'F26';
