@@ -957,3 +957,18 @@ a.landing-sso-btn:visited {
   color: var(--cf-muted);
   text-align: center;
 }
+
+/* CMU sign-in (view "sso"): CountsFor opens only on the CMU-Q network. */
+.landing-vpn-note {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: clamp(12px, 1.8vh, 16px) 0 0;
+  font-size: 0.85rem;
+  line-height: 1.35;
+  text-align: center;
+  color: var(--cf-muted, #6b6b6b);
+}
+.landing-vpn-note svg { flex-shrink: 0; color: var(--cf-red, #C41230); }
+.landing-vpn-note strong { font-weight: 600; color: var(--cf-black, #1a1a1a); }

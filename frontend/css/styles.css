@@ -2111,7 +2111,7 @@ body.is-resizing-panels * {
   .home-search-input { font-size: 18px; }
   .home-quickstart { padding: 0 16px 20px; }
   .home-quickstart-grid { grid-template-columns: 1fr; }
-  .home-foot { flex-direction: column; text-align: center; padding: 12px 16px; --home-foot-height: 96px; }
+  .home-foot { flex-direction: column; text-align: center; padding: 12px 16px; gap: 8px; --home-foot-height: 96px; }
 }
 
 @media (max-width: 375px) {
@@ -3961,7 +3961,7 @@ body.view-home .directory-fab {
 }
 @media (max-width: 768px) {
   body.view-home {
-    --home-foot-height: 92px;
+    --home-foot-height: 140px;  /* logo, the VPN line and Take the tour, stacked (139px measured at 390px wide) */
   }
   body.view-home .directory-fab {
     bottom: calc(var(--home-foot-height) + 24px);
@@ -4626,3 +4626,14 @@ button.adm-stat { display: flex; flex-direction: column; justify-content: flex-s
 .cc-offered-row + .cc-offered-row { margin-top: 3px; }
 .cc-offered-campus { flex-shrink: 0; min-width: 76px; font-weight: 600; color: var(--text-secondary); }
 .cc-offered-none { color: var(--text-tertiary); }
+
+/* Home page footer: CountsFor opens only on the CMU-Q network. */
+.home-foot-vpn {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+/* Inline, so the icon stays next to the first word when the line wraps (phones). */
+.home-foot-vpn svg { display: inline-block; vertical-align: -3px; margin-right: 6px; color: var(--cmu-red-text); }
+.home-foot-vpn strong { font-weight: 600; color: var(--text-primary); }
