@@ -534,7 +534,7 @@ On the server these go in `/etc/countsfor/scraper.env` (template `deploy/scraper
 |---|---|
 | `<meta name="cf-google-client-id">` in both | Google OAuth client ID (public). |
 | `<meta name="cf-build">` in `app.html` | Cache tag appended to the data files (`data/courses.json`, `data/minors.json`, and `data/requirement_buckets.json` for the admin course editor). Bumped by `scripts/bump_cf_build.py`. |
-| `?v=...` on script and CSS tags | Manual cache busting, in `app.html` and `index.html` (today `?v=release-2026-12-02g`). `scripts/bump_cf_build.py` bumps both pages. **Bump it with every change to a JS or CSS file:** since November 20, 2026 Apache tells browsers to keep a tagged script or stylesheet for a year without asking again (15.10), so without a new tag people keep the old file. |
+| `?v=...` on script and CSS tags | Manual cache busting, in `app.html` and `index.html` (today `?v=release-2026-12-02h`). `scripts/bump_cf_build.py` bumps both pages. **Bump it with every change to a JS or CSS file:** since November 20, 2026 Apache tells browsers to keep a tagged script or stylesheet for a year without asking again (15.10), so without a new tag people keep the old file. |
 | `localStorage['cf_backend_override']` | Per-browser backend URL override for debugging (3.3). There is no backend URL in the HTML: the API is on the page's own origin. |
 
 ---
@@ -886,7 +886,7 @@ Tests: `courseOfferedByCampus` in `tests/data.test.js`, the "course card" test i
 
 ### 8.15 The VPN line
 
-CountsFor opens only on the CMU-Q network (15.x), so since December 2, 2026 two places say so, quietly: the footer of the app's home page, between the CMU-Q logo and "Take the tour" ("Off campus? Connect to the **CMU-Q VPN** to use CountsFor.", `.home-foot-vpn`), and the CMU sign-in card, under "Sign in with Andrew ID" ("Off campus? Connect to the **CMU-Q VPN** first.", `.landing-vpn-note`), each with a small shield icon. Anyone who sees them is already connected; they are there so students know what to do from home. On a phone the home footer stacks the three items (139 px, so `--home-foot-height` is 140 px there; the Directory button sits above it). Remove both lines if the site is ever opened outside the CMU-Q network.
+CMU-Q IT allows signing in only over the CMU-Q VPN, on campus too (December 2026). The CMU sign-in card says so under "Sign in with Andrew ID": "Connect to the **CMU-Q VPN** before you sign in." (`.landing-vpn-note`, with a small shield icon). The app says nothing about it: everyone in the app has signed in, so is already connected (a line in the home page footer, added the same day, was removed for that reason). The sign-in page itself loads only over the VPN too, so the place to tell students is wherever the link is shared. Remove the line if IT opens the site without the VPN.
 
 ## 9. Backend walkthrough
 

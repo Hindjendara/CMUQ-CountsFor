@@ -1614,9 +1614,9 @@ test('course card: "Offered" has a line for Qatar, Pittsburgh and Remote, nothin
   assertEqual(App._offeredByCampusHtml({ course_code: '15-100', offered: ['S19'], offerings: [] }), 'Not on the current schedule');
 });
 
-test('the VPN line: in the footer of the home page and under the CMU sign-in button', () => {
+test('the VPN line: under the CMU sign-in button only (in the app everyone is already connected)', () => {
   const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const landing = fs.readFileSync(path.join(ROOT, 'js/landing.js'), 'utf8');
-  assertTrue(/<p class="home-foot-vpn">[\s\S]*?Off campus\? Connect to the <strong>CMU-Q VPN<\/strong> to use CountsFor\.<\/span><\/p>\s*<button type="button" class="home-foot-tour"/.test(app), 'home page footer');
-  assertTrue(/id="cfSsoBtn"[\s\S]{0,400}<p class="landing-vpn-note">[\s\S]*?Off campus\? Connect to the <strong>CMU-Q VPN<\/strong> first\./.test(landing), 'sign-in page, under the button');
+  assertTrue(/id="cfSsoBtn"[\s\S]{0,400}<p class="landing-vpn-note">[\s\S]*?Connect to the <strong>CMU-Q VPN<\/strong> before you sign in\./.test(landing), 'sign-in page, under the button');
+  assertFalse(/VPN/.test(app), 'nothing about the VPN in the app');
 });

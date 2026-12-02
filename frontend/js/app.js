@@ -2212,7 +2212,6 @@ const App = {
           <a class="home-foot-logo" href="https://www.qatar.cmu.edu/" target="_blank" rel="noopener" aria-label="Carnegie Mellon University Qatar">
             <img src="assets/img/cmuq-wordmark.png" alt="" />
           </a>
-          <p class="home-foot-vpn"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/></svg><span>Off campus? Connect to the <strong>CMU-Q VPN</strong> to use CountsFor.</span></p>
           <button type="button" class="home-foot-tour" onclick="App.startTour()">Take the tour</button>
         </footer>
       </div>
