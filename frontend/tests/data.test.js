@@ -966,3 +966,22 @@ test('getAlsoCountsFor and annotateDoubleCounters skip hidden rows', () => {
   assertEqual(current._doubleCounter, true);
   assertEqual(courseCountsForMinor(intro, 'psychology', index), false, 'a hidden row counts for no minor');
 });
+
+test('courseSearchRank: a number, or every word of the title in any order, never the filters', () => {
+  const team = { course_code: '70-341', course_name: 'Team Dynamics and Leadership' };
+  const movers = { course_code: '79-286', course_name: 'Movers & Shakers: The Global Economy' };
+  assertEqual(courseSearchRank(team, '70-341'), 0, 'the number');
+  assertEqual(courseSearchRank(team, '70341'), 0, 'without the hyphen');
+  assertEqual(courseSearchRank(team, '70 341'), 0, 'with a space');
+  assertEqual(courseSearchRank(team, '0-34'), 1, 'part of the number');
+  assertEqual(courseSearchRank(team, 'team dynamics and leadership'), 0, 'the whole title');
+  assertEqual(courseSearchRank(team, '  Team   Dynamics '), 2, 'part of the title, any case and spacing');
+  assertEqual(courseSearchRank(team, 'team leadership'), 3, 'words that are not next to each other');
+  assertEqual(courseSearchRank(team, 'leadership team'), 3, 'in another order');
+  assertEqual(courseSearchRank(team, 'dynamics & leadership'), 3, '"&" for "and"');
+  assertEqual(courseSearchRank(movers, 'movers and shakers'), 3, '"and" for "&"');
+  assertEqual(courseSearchRank(team, 'team programming'), -1, 'every word must be there');
+  assertEqual(courseSearchRank(team, 't'), -1, 'one letter is not a search');
+  assertEqual(courseSearchRank(team, '15-122'), -1);
+  assertEqual(courseSearchRank(null, 'team'), -1);
+});

@@ -1053,6 +1053,39 @@ function courseHasMatchingOffering(course, filters) {
   return filterOfferings(all, filters).length > 0;
 }
 
+// ── Course search ────────────────────────────────────────────
+// Short words a title may leave out or spell differently ("&" for "and").
+const SEARCH_SKIP_WORDS = new Set(['and', '&', 'of', 'the', 'to', 'in', 'for', 'a', 'an', 'on', 'with']);
+
+/**
+ * How well a course matches what was typed in a course search, lower first.
+ * The semester, campus and format filters play no part: a search finds every
+ * course, and the filters only change which sections a course shows.
+ * Ranks:
+ * 0 its number starts with the query, or its title is the query; 1 its number
+ * holds the query; 2 its title holds the query as typed; 3 its title holds
+ * every word of it, in any order ("team leadership" finds "Team Dynamics and
+ * Leadership"; "and", "of", "the" and the like are not needed). -1: no match.
+ * Numbers compare without hyphens or spaces ("15122", "15 122", "15-122").
+ */
+function courseSearchRank(course, query) {
+  const q = String(query || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  if (q.length < 2 || !course) return -1;
+  const code = String(course.course_code || '').replace(/-/g, '').toLowerCase();
+  const qCode = q.replace(/[\s-]/g, '');
+  if (/^\d/.test(qCode)) {
+    if (code.startsWith(qCode)) return 0;
+    if (code.includes(qCode)) return 1;
+  }
+  const name = String(course.course_name || '').toLowerCase();
+  if (!name) return -1;
+  if (name === q) return 0;
+  if (name.includes(q)) return 2;
+  const words = q.split(' ').filter(w => w && !SEARCH_SKIP_WORDS.has(w));
+  if (words.length && words.every(w => name.includes(w))) return 3;
+  return -1;
+}
+
 // ── Schedule planning helpers ────────────────────────────────
 const PLAN_DAY_COLUMNS = [
   { code: 'U', label: 'Sun' },

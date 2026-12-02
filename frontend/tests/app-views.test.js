@@ -901,9 +901,8 @@ test('semesters: the picker lists the SOC semesters and opens on Spring 2027', a
   assertEqual(semesterOptionsShown(document),
     ['All semesters', '*Spring 2027', 'Fall 2026', 'Summer 2026', 'Spring 2026', 'Fall 2025']);
   const course = code => lookupCourseIn(App, code);
-  assertTrue(App.coursePassesTreeFilter(course('15-112')) && App.coursePassesSearchFilter(course('15-112')));
+  assertTrue(App.coursePassesTreeFilter(course('15-112')));
   assertFalse(App.coursePassesTreeFilter(course('15-122')), 'only offered in Fall 2026');
-  assertFalse(App.coursePassesSearchFilter(course('15-122')));
   assertEqual(App._normalizePlanItem({ course_code: '15-112' }).semester_code, 'S27', 'a plan row without a semester');
   assertEqual(App._popularSemester(), 'S27');
 });
@@ -1555,4 +1554,40 @@ test('tour: the home page offers it again, and every control it points at is sti
       : new RegExp('class="[^"]*\\b' + sel.slice(1) + '\\b').test(src);
     assertTrue(found, sel + ' is in js/app.js');
   }
+});
+
+// ── Course search: the filters play no part ──────────────────
+const TEAM_COURSE = { course_code: '70-341', course_name: 'Team Dynamics and Leadership', units: 9,
+  requirements: { CS: [], IS: [], BA: [], BS: [] }, offered: ['F26', 'F25'],
+  offerings: [{ semester_code: 'F26', campus: 'Qatar', modality: 'In Person', section: 'A', days_times: 'TR 10:00AM-11:20AM' }] };
+
+test('search: a course is found by number or by the words of its title, whatever the semester, campus and format', async () => {
+  const { App } = await loadSemesterApp(semesterCatalog(TEAM_COURSE));
+  assertEqual(App.activeSemester, 'S27', 'Spring 2027 shown; 70-341 is taught in Fall 2026');
+  const codes = q => App._findCourses(q).map(c => c.course_code);
+  for (const q of ['Team Dynamics and Leadership', 'team dynamics', 'team leadership', 'leadership team', '70-341', '70341', '70-3']) {
+    assertEqual(codes(q), ['70-341'], q);
+  }
+  assertEqual(codes('Imperative'), ['15-122'], 'only in Fall 2026, found under Spring 2027');
+  const before = ['Programming', 'Computation', '15-1', 'team leadership'].map(codes);
+  for (const [semester, campus, format] of [['F25', 'pittsburgh', 'remote'], ['all', 'qatar', 'hybrid'], ['M26', 'all', 'all']]) {
+    App.activeSemester = semester; App.locationFilter = campus; App.modalityFilter = format;
+    assertEqual(['Programming', 'Computation', '15-1', 'team leadership'].map(codes), before, `the same under ${semester}, ${campus}, ${format}`);
+  }
+  assertEqual(codes('15-1'), ['15-112', '15-122'], 'every course of the number, not just those taught then');
+});
+
+test('search: both search boxes list the course, and its card still shows only the sections of the semester shown', async () => {
+  const { App, ctx, document } = await loadSemesterApp(semesterCatalog(TEAM_COURSE));
+  ctx.setTimeout = fn => { fn(); return 0; };
+  if (!document.getElementById('typeahead')) document.live.set('typeahead', fakeElement('typeahead'));
+  App.handleSearch('team leadership');
+  assertTrue(document.getElementById('typeahead').innerHTML.includes('70-341'), 'the search in the navbar');
+  document.live.set('homeTypeahead', fakeElement('homeTypeahead'));
+  App.handleUnifiedSearch('team leadership');
+  assertTrue(document.getElementById('homeTypeahead').innerHTML.includes('70-341'), 'the search on the home page');
+  const course = lookupCourseIn(App, '70-341');
+  assertEqual(App._visibleOfferingGroups(course).length, 0, 'no section in Spring 2027: the filters still decide the sections');
+  App.activeSemester = 'F26';
+  assertEqual(App._visibleOfferingGroups(course).length, 1, 'its Fall 2026 section');
 });

@@ -1332,10 +1332,6 @@ const App = {
 
   // Search respects semester + campus + modality (same as requirement tree).
   // Qatar-only courses not offered in Qatar never show.
-  coursePassesSearchFilter(course) {
-    if (!course || isCourseHidden(course)) return false;
-    return courseHasMatchingOffering(course, this._filterParams());
-  },
 
   /** Requirement tree respects semester + campus + modality. */
   coursePassesTreeFilter(course) {
@@ -1343,15 +1339,23 @@ const App = {
     return courseHasMatchingOffering(course, this._filterParams());
   },
 
-  _rankCourseCodeResults(results, qNorm) {
-    return results.slice().sort((a, b) => {
-      const ac = a.course_code.replace(/-/g, '').toLowerCase();
-      const bc = b.course_code.replace(/-/g, '').toLowerCase();
-      const aPref = ac.startsWith(qNorm) ? 0 : ac.includes(qNorm) ? 1 : 2;
-      const bPref = bc.startsWith(qNorm) ? 0 : bc.includes(qNorm) ? 1 : 2;
-      if (aPref !== bPref) return aPref - bPref;
-      return ac.localeCompare(bc);
-    });
+  // ── Course search (the home search box and the one in the navbar) ──
+  // Every course the query matches (courseSearchRank in data.js, or `extra`,
+  // which the navbar search uses for requirement and department names), best
+  // match first. The filters play no part: a student who searches finds the
+  // course whatever semester, campus or format is chosen; the filters only
+  // change the sections its card shows. Hidden courses stay hidden.
+  _findCourses(query, extra) {
+    const found = [];
+    for (const c of this.courses || []) {
+      if (isCourseHidden(c)) continue;
+      let rank = courseSearchRank(c, query);
+      if (rank < 0 && extra && extra(c)) rank = 4;
+      if (rank >= 0) found.push({ c, rank });
+    }
+    found.sort((a, b) => a.rank - b.rank || a.c.course_code.localeCompare(b.c.course_code));
+    const courses = this._ensureExactCourseInResults(found.map(x => x.c), query);
+    return courses.slice(0, this._searchResultLimit(query));
   },
 
   _searchResultLimit(query) {
@@ -1516,34 +1520,21 @@ const App = {
     const ta = document.getElementById('typeahead');
     if (!ta) return;
     const raw = query.trim();
-    const q = raw.toLowerCase().replace(/-/g, '');
-    if (q.length < 2) { ta.classList.remove('visible'); return; }
+    const q = raw.toLowerCase();
+    if (q.replace(/-/g, '').length < 2) { ta.classList.remove('visible'); return; }
 
-    let results = App.courses.filter(c => {
-      const code = c.course_code.replace(/-/g, '').toLowerCase();
-      const name = (c.course_name || '').toLowerCase();
-      if (code.includes(q) || name.includes(q)) return true;
-      // Search requirement paths and category names
+    // The number and the title (courseSearchRank), then requirement and
+    // department names. Not the filters (_findCourses).
+    const results = App._findCourses(raw, c => {
       if (c.requirements) {
         for (const majorCode of MAJOR_ORDER) {
-          const reqs = c.requirements[majorCode] || [];
-          for (const req of reqs) {
+          for (const req of c.requirements[majorCode] || []) {
             if (req.requirement && req.requirement.toLowerCase().includes(q)) return true;
           }
         }
       }
-      // Search department name
-      const dept = getDeptName(c.course_code).toLowerCase();
-      if (dept.includes(q)) return true;
-      return false;
+      return getDeptName(c.course_code).toLowerCase().includes(q);
     });
-
-    // Semester + campus + modality
-    results = results.filter(c => App.coursePassesSearchFilter(c));
-    results = App._rankCourseCodeResults(results, q);
-    results = App._ensureExactCourseInResults(results, raw);
-
-    results = results.slice(0, App._searchResultLimit(query));
     App._searchResults = results;
     App._searchIdx = -1;
 
@@ -1553,9 +1544,7 @@ const App = {
       ta.innerHTML = results.map((c, i) => {
         // Show matching context for requirement/category searches
         let matchHint = '';
-        const codeMatch = c.course_code.replace(/-/g, '').toLowerCase().includes(q);
-        const nameMatch = (c.course_name || '').toLowerCase().includes(q);
-        if (!codeMatch && !nameMatch && c.requirements) {
+        if (courseSearchRank(c, raw) < 0 && c.requirements) {
           for (const majorCode of MAJOR_ORDER) {
             const reqs = c.requirements[majorCode] || [];
             for (const req of reqs) {
@@ -1872,11 +1861,6 @@ const App = {
   _unifiedIdx: -1,
   _unifiedBrowseMajor: 'CS',
 
-  _isCourseCodeQuery(q) {
-    const t = q.trim();
-    return /^\d{1,2}-?\d{0,4}$/.test(t) || /^\d{2}-\d{3}/.test(t);
-  },
-
   _setHomeSearchLoading(on) {
     const sp = document.getElementById('homeSearchSpinner');
     const wrap = document.querySelector('.home-hero-search');
@@ -1890,30 +1874,10 @@ const App = {
     App._setHomeSearchLoading(false);
 
     const q = query.trim().toLowerCase();
-    const qNorm = q.replace(/-/g, '');
     if (q.length < 2) { ta.classList.remove('visible'); return; }
 
-    const codeQuery = App._isCourseCodeQuery(query);
-    let courseResults = App.courses.filter(c => {
-      const code = c.course_code.replace(/-/g, '').toLowerCase();
-      const name = (c.course_name || '').toLowerCase();
-      if (code.includes(qNorm) || name.includes(q)) return true;
-      const dept = getDeptName(c.course_code).toLowerCase();
-      return dept.includes(q);
-    }).filter(c => App.coursePassesSearchFilter(c));
-
-    if (!codeQuery) {
-      courseResults = courseResults.filter(c => {
-        if (c.course_code.replace(/-/g, '').toLowerCase().includes(qNorm)) return true;
-        if ((c.course_name || '').toLowerCase().includes(q)) return true;
-        return false;
-      });
-    }
-
-    courseResults = App._ensureExactCourseInResults(courseResults, query);
-    courseResults = App._rankCourseCodeResults(courseResults, qNorm);
-    const limit = App._searchResultLimit(query);
-    courseResults = courseResults.slice(0, limit);
+    // Courses by number or title, whatever the filters (_findCourses).
+    const courseResults = App._findCourses(query);
     App._searchResults = courseResults;
 
     const idx = App._buildCategoryIndex();
