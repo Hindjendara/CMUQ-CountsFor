@@ -4621,8 +4621,7 @@ button.adm-stat { display: flex; flex-direction: column; justify-content: flex-s
 .home-foot-tour:hover { color: var(--cmu-red-text); text-decoration: underline; text-underline-offset: 2px; }
 .home-foot-tour:focus-visible { outline: 2px solid var(--cmu-red); outline-offset: 2px; border-radius: 4px; }
 
-/* Course card, "Offered": one row per campus, then the semesters whose campus is not recorded. */
+/* Course card, "Offered": one row per campus (Qatar, Pittsburgh), then Remote. */
 .cc-offered-row { display: flex; gap: 10px; }
 .cc-offered-row + .cc-offered-row { margin-top: 3px; }
 .cc-offered-campus { flex-shrink: 0; min-width: 76px; font-weight: 600; color: var(--text-secondary); }
-.cc-offered-note { color: var(--text-tertiary); }

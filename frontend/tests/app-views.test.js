@@ -969,7 +969,7 @@ test('semesters: a semester that left the SOC is history: not in the picker or u
   card.App._selectCourse(lookupCourseIn(card.App, '85-213'));
   const html = leftBodyHtml(card.document);
   assertTrue(html.includes('<span class="cc-offered-campus">Qatar</span><span>Summer 2025 · Fall 2024</span>'), 'the offering history lists them, by campus');
-  assertTrue(html.includes('<span class="cc-offered-campus">Earlier</span><span>Fall 2022 <span class="cc-offered-note">(campus not recorded)</span>'), 'and the older semester of the catalog, without a campus');
+  assertFalse(html.includes('Fall 2022'), 'not the older semester of the catalog, which has no campus');
   assertFalse(html.includes('cc-sched-block'), 'no section block under All semesters');
   assertTrue(html.includes('No matching sections for All semesters'));
 });
@@ -1597,15 +1597,16 @@ test('search: Find a course lists it under any semester; the navbar search keeps
   assertEqual(App._visibleOfferingGroups(course).length, 1, 'its Fall 2026 section');
 });
 
-test('course card: "Offered" has a line per campus, then the semesters whose campus is not recorded', async () => {
+test('course card: "Offered" has a line for Qatar, Pittsburgh and Remote, nothing else', async () => {
   const team = Object.assign({}, TEAM_COURSE, { offered: ['S25', 'F25', 'F26'], offerings: [
     { semester_code: 'F26', campus: 'Qatar', modality: 'In Person', section: 'W' },
     { semester_code: 'F26', campus: 'Pittsburgh', modality: 'In Person', section: 'A' },
-    { semester_code: 'F25', campus: 'Pittsburgh', modality: 'In Person', section: 'A' }] });
+    { semester_code: 'F25', campus: 'Pittsburgh', modality: 'In Person', section: 'A' },
+    { semester_code: 'M26', campus: 'Pittsburgh', modality: 'Remote', section: 'R' }] });
   const { App } = await loadSemesterApp(semesterCatalog(team));
   const html = App._offeredByCampusHtml(lookupCourseIn(App, '70-341'));
-  const rows = [...html.matchAll(/<span class="cc-offered-campus">([^<]+)<\/span><span>(.*?)<\/span><\/span>/g)].map(m => m[1] + ': ' + m[2].replace(/<[^>]+>/g, ''));
-  assertEqual(rows, ['Qatar: Fall 2026', 'Pittsburgh: Fall 2026 · Fall 2025', 'Earlier: Spring 2025 (campus not recorded)']);
-  assertEqual(App._offeredByCampusHtml({ course_code: '15-100', offered: ['S19'], offerings: [] }), 'Spring 2019', 'no campus known: the plain list');
-  assertEqual(App._offeredByCampusHtml({ course_code: '15-101', offered: [], offerings: [] }), 'Not listed');
+  const rows = [...html.matchAll(/<span class="cc-offered-campus">([^<]+)<\/span><span>([^<]*)<\/span>/g)].map(m => m[1] + ': ' + m[2]);
+  assertEqual(rows, ['Qatar: Fall 2026', 'Pittsburgh: Fall 2026 · Fall 2025', 'Remote: Summer 2026']);
+  assertFalse(/Spring 2025|Earlier|not recorded/.test(html), 'the older catalog semester, with no campus, is not shown');
+  assertEqual(App._offeredByCampusHtml({ course_code: '15-100', offered: ['S19'], offerings: [] }), 'Not on the current schedule');
 });

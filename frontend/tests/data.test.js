@@ -986,25 +986,21 @@ test('courseSearchRank: a number, or every word of the title in any order, never
   assertEqual(courseSearchRank(null, 'team'), -1);
 });
 
-test('courseOfferedByCampus: the SOC semesters by campus, the older ones apart, never given a campus', () => {
+test('courseOfferedByCampus: the SOC semesters by campus, Qatar first; the older catalog history is not shown', () => {
   const off = (semester_code, campus, extra) => Object.assign({ semester_code, campus, section: 'A' }, extra);
   const team = { course_code: '70-341', offered: ['F23', 'S24', 'F24', 'S25', 'F25', 'F26'],
     offerings: [off('F26', 'Pittsburgh'), off('F26', 'Qatar'), off('F25', 'Pittsburgh'), off('F25', 'Qatar'), off('F26', 'Qatar', { section: 'W2' })] };
-  assertEqual(courseOfferedByCampus(team), {
-    campuses: [{ campus: 'Qatar', codes: ['F26', 'F25'] }, { campus: 'Pittsburgh', codes: ['F26', 'F25'] }],
-    other: { codes: ['S25', 'F24', 'S24', 'F23'], earlier: true },
-  });
+  assertEqual(courseOfferedByCampus(team), [{ campus: 'Qatar', codes: ['F26', 'F25'] }, { campus: 'Pittsburgh', codes: ['F26', 'F25'] }]);
   const pittsOnly = { course_code: '88-341', offered: ['F25'], offerings: [off('S26', 'Pittsburgh')] };
-  assertEqual(courseOfferedByCampus(pittsOnly), {
-    campuses: [{ campus: 'Pittsburgh', codes: ['S26'] }],
-    other: { codes: ['F25'], earlier: true },
-  }, 'Fall 2025 from the catalog, with no SOC section: no campus');
-  const gap = { course_code: '82-104', offered: ['F25', 'S26'], offerings: [off('S26', 'Qatar'), off('S27', 'Qatar')] };
-  assertEqual(courseOfferedByCampus(gap).other, { codes: ['F25'], earlier: true });
-  const inside = { course_code: '76-299', offered: ['S26'], offerings: [off('F25', 'Qatar'), off('F26', 'Qatar')] };
-  assertEqual(courseOfferedByCampus(inside).other, { codes: ['S26'], earlier: false }, 'between semesters with a campus: "Other", not "Earlier"');
-  const old = { course_code: '15-100', offered: ['S19', 'F18'], offerings: [] };
-  assertEqual(courseOfferedByCampus(old), { campuses: [], other: { codes: ['S19', 'F18'], earlier: true } });
-  const cancelled = { course_code: '15-101', offered: [], offerings: [off('S27', 'Qatar', { cancelled: true })] };
-  assertEqual(courseOfferedByCampus(cancelled), { campuses: [], other: null }, 'a cancelled section is not an offering');
+  assertEqual(courseOfferedByCampus(pittsOnly), [{ campus: 'Pittsburgh', codes: ['S26'] }], 'Fall 2025 from the catalog, with no SOC section: not shown');
+  assertEqual(courseOfferedByCampus({ course_code: '15-100', offered: ['S19', 'F18'], offerings: [] }), [], 'only history');
+  assertEqual(courseOfferedByCampus({ course_code: '15-101', offerings: [off('S27', 'Qatar', { cancelled: true })] }), [], 'a cancelled section is not an offering');
+  const mixed = { course_code: '67-262', offerings: [
+    off('S27', 'Pittsburgh', { modality: 'Remote' }), off('F26', 'Pittsburgh', { modality: 'In Person' }),
+    off('F26', 'Qatar', { modality: 'Hybrid' }), off('S26', 'Qatar', { modality: 'Remote' }), off('M26', 'Pittsburgh', { modality: 'Remote' })] };
+  assertEqual(courseOfferedByCampus(mixed), [
+    { campus: 'Qatar', codes: ['F26'] }, { campus: 'Pittsburgh', codes: ['F26'] }, { campus: 'Remote', codes: ['S27', 'M26', 'S26'] }],
+    'remote sections only under Remote (any campus), hybrid under its campus, Remote last');
+  assertEqual(courseOfferedByCampus({ course_code: '67-263', offerings: [off('F26', 'Pittsburgh', { modality: 'Remote' })] }),
+    [{ campus: 'Remote', codes: ['F26'] }], 'taught only online: not shown as taught in Pittsburgh');
 });

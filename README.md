@@ -534,7 +534,7 @@ On the server these go in `/etc/countsfor/scraper.env` (template `deploy/scraper
 |---|---|
 | `<meta name="cf-google-client-id">` in both | Google OAuth client ID (public). |
 | `<meta name="cf-build">` in `app.html` | Cache tag appended to the data files (`data/courses.json`, `data/minors.json`, and `data/requirement_buckets.json` for the admin course editor). Bumped by `scripts/bump_cf_build.py`. |
-| `?v=...` on script and CSS tags | Manual cache busting, in `app.html` and `index.html` (today `?v=release-2026-12-02d`). `scripts/bump_cf_build.py` bumps both pages. **Bump it with every change to a JS or CSS file:** since November 20, 2026 Apache tells browsers to keep a tagged script or stylesheet for a year without asking again (15.10), so without a new tag people keep the old file. |
+| `?v=...` on script and CSS tags | Manual cache busting, in `app.html` and `index.html` (today `?v=release-2026-12-02e`). `scripts/bump_cf_build.py` bumps both pages. **Bump it with every change to a JS or CSS file:** since November 20, 2026 Apache tells browsers to keep a tagged script or stylesheet for a year without asking again (15.10), so without a new tag people keep the old file. |
 | `localStorage['cf_backend_override']` | Per-browser backend URL override for debugging (3.3). There is no backend URL in the HTML: the API is on the page's own origin. |
 
 ---
@@ -867,17 +867,22 @@ Since December 2, 2026 both search boxes, the home page's (`#homeSearch`, `handl
 
 In the home page's **Find a course** box the semester, campus and format filters play no part: it finds every course (except hidden ones, `isCourseHidden()`), in the same order whatever the filters are set to, and the filters only change the sections a course card shows ("No matching sections for Spring 2027" when it is not taught then; its "Offered" line still lists every semester). The navbar search keeps the filters, as the requirement tree does (`_findCourses(query, extra, { filtered: true })`): in the planner it adds courses of the semester shown. An exact course number shows there whatever the filters (`_ensureExactCourseInResults()`), as before. Hind chose this on December 2, 2026: only Find a course changes; the tree and the navbar search still show the courses taught in the semester shown. Before, a search showed only the courses taught in the semester shown (Spring 2027 by default), except an exact course number. A student who typed "Team Dynamics and Leadership" (70-341, taught in Fall 2026) found nothing, and only its number worked. Tests: `courseSearchRank` in `tests/data.test.js`; the "search" tests in `tests/app-views.test.js` (the same results under other filters, Find a course against the navbar search, the card's sections). Checked in Chrome with the real catalog.
 
-### 8.14 Course card: "Offered" by campus
+### 8.14 Course card: "Offered" by campus and Remote
 
-Since December 2, 2026 the "Offered" line of a course card has a row per campus, then the semesters whose campus is not recorded (`courseOfferedByCampus()` in `js/data.js`, drawn by `App._offeredByCampusHtml()`). For 70-341:
+Since December 2, 2026 the "Offered" line of a course card has a row for Qatar, one for Pittsburgh and one for Remote, so a student sees when a course is usually taught in Qatar, in Pittsburgh and online (`courseOfferedByCampus()` in `js/data.js`, drawn by `App._offeredByCampusHtml()`). For 15-210:
 
 ```
-Offered   Qatar        Fall 2026 · Fall 2025
-          Pittsburgh   Fall 2026 · Fall 2025
-          Earlier      Spring 2025 · Fall 2024 · Spring 2024 · Fall 2023 (campus not recorded)
+Offered   Qatar        Spring 2027 · Spring 2026
+          Pittsburgh   Spring 2027 · Fall 2026 · Spring 2026 · Fall 2025
+          Remote       Spring 2027 · Fall 2026 · Spring 2026 · Fall 2025
 ```
 
-Only the Schedule of Classes gives a section's campus, so only its semesters (the `offerings`, Fall 2025 onward on December 2, 2026) are split; Qatar first, then Pittsburgh, newest first, cancelled sections left out. The older semesters come from the catalog's `offered` history, which has no campus (Fall 2015 to Spring 2025, 1,743 courses), and are never put on a campus: they are "Earlier" when all of them are older than every semester with a campus, otherwise "Other" (26 courses list Fall 2025 in the catalog without a Fall 2025 SOC section). A course with no SOC section at all keeps the plain list. The "Where" line (the campus flags) is unchanged. Before, every semester was in one list. Tests: `courseOfferedByCampus` in `tests/data.test.js`, the "course card" test in `tests/app-views.test.js`.
+- **Source:** the Schedule of Classes sections (`offerings`), which give each section's campus and format. In-person and hybrid sections count for their campus; remote sections count only for Remote, whatever campus lists them, so a course taught only online is not shown as taught in Pittsburgh. Newest first; cancelled sections left out. A course with no section shows "Not on the current schedule".
+- **Not shown:** the catalog's older history (`offered`, Fall 2015 to Spring 2025), which has no campus or format. Hind chose on December 2, 2026 to show only the campus rows rather than those semesters on a row of their own.
+- **Grows every year:** `scrape_soc.py` keeps every semester after it leaves the SOC form (it starts from the live `soc.json`), and reconcile keeps their sections in `offerings`, so each new semester adds to the rows with its campus and format. On December 2, 2026 `soc.json` held Summer 2025 to Spring 2027 (Summer 2025's rows were malformed and are not in the catalog, 21.2 item 9). Nothing else is needed for the history to build up, as long as the daily update runs (15.x, `/etc/cron.d/countsfor`, 3 pm) and `soc.json` is never replaced by a fresh scrape.
+- **Where** (the campus flags) is unchanged. Before, every semester was in one merged list.
+
+Tests: `courseOfferedByCampus` in `tests/data.test.js`, the "course card" test in `tests/app-views.test.js`; checked in Chrome on 70-341, 88-341 and 15-210.
 
 ## 9. Backend walkthrough
 

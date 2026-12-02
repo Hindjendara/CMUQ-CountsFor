@@ -1363,20 +1363,17 @@ const App = {
     return courses.slice(0, this._searchResultLimit(query));
   },
 
-  // The "Offered" line of a course card: a row per campus (Qatar first), then
-  // "Earlier" (or "Other") for the semesters whose campus is not recorded. A
-  // course with no campus at all keeps the plain list.
+  // The "Offered" line of a course card: a row per campus, Qatar first, then
+  // Remote, so a student sees when it is usually taught in Qatar, in
+  // Pittsburgh and online.
+  // Only the Schedule of Classes says the campus; the catalog's older
+  // semesters (no campus) are not shown.
   _offeredByCampusHtml(course) {
-    const { campuses, other } = courseOfferedByCampus(course);
-    const list = codes => codes.map(c => esc(semesterLabel(c))).join(' · ');
-    if (!campuses.length) return other ? list(other.codes) : 'Not listed';
-    const rows = campuses.map(r =>
-      `<span class="cc-offered-row"><span class="cc-offered-campus">${esc(r.campus)}</span><span>${list(r.codes)}</span></span>`);
-    if (other) {
-      rows.push(`<span class="cc-offered-row"><span class="cc-offered-campus">${other.earlier ? 'Earlier' : 'Other'}</span>`
-        + `<span>${list(other.codes)} <span class="cc-offered-note">(campus not recorded)</span></span></span>`);
-    }
-    return rows.join('');
+    const campuses = courseOfferedByCampus(course);
+    if (!campuses.length) return 'Not on the current schedule';
+    return campuses.map(r =>
+      `<span class="cc-offered-row"><span class="cc-offered-campus">${esc(r.campus)}</span>`
+      + `<span>${r.codes.map(c => esc(semesterLabel(c))).join(' · ')}</span></span>`).join('');
   },
 
   _searchResultLimit(query) {
@@ -2454,9 +2451,7 @@ const App = {
     this._navRecord();
 
     const deptName = getDeptName(course.course_code);
-    // Every semester the course ran in, by campus where the SOC says which
-    // (courseOfferedByCampus): one line per campus, then the catalog's older
-    // semesters, whose campus is not recorded.
+    // When it is offered in Qatar, in Pittsburgh and remotely (courseOfferedByCampus).
     const offeredHtml = this._offeredByCampusHtml(course);
     const prereq = formatPrereq(course.prerequisites);
     const profile = this.profile;
