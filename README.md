@@ -534,7 +534,7 @@ On the server these go in `/etc/countsfor/scraper.env` (template `deploy/scraper
 |---|---|
 | `<meta name="cf-google-client-id">` in both | Google OAuth client ID (public). |
 | `<meta name="cf-build">` in `app.html` | Cache tag appended to the data files (`data/courses.json`, `data/minors.json`, and `data/requirement_buckets.json` for the admin course editor). Bumped by `scripts/bump_cf_build.py`. |
-| `?v=...` on script and CSS tags | Manual cache busting, in `app.html` and `index.html` (today `?v=release-2026-11-25a`). `scripts/bump_cf_build.py` bumps both pages. **Bump it with every change to a JS or CSS file:** since November 20, 2026 Apache tells browsers to keep a tagged script or stylesheet for a year without asking again (15.10), so without a new tag people keep the old file. |
+| `?v=...` on script and CSS tags | Manual cache busting, in `app.html` and `index.html` (today `?v=release-2026-12-02a`). `scripts/bump_cf_build.py` bumps both pages. **Bump it with every change to a JS or CSS file:** since November 20, 2026 Apache tells browsers to keep a tagged script or stylesheet for a year without asking again (15.10), so without a new tag people keep the old file. |
 | `localStorage['cf_backend_override']` | Per-browser backend URL override for debugging (3.3). There is no backend URL in the HTML: the API is on the page's own origin. |
 
 ---
@@ -627,7 +627,7 @@ With `EXPOSE_RESET_TOKEN=1`, `POST /api/auth/forgot-password` returns `reset_url
 
 ### 8.1 Load order and globals
 
-`app.html` loads, in order: `js/utils.js`, `js/data.js`, `js/profile.js`, `js/api.js`, `js/app.js`. There are no modules; every top-level `function` and `const` is a global. Later files depend on earlier ones. `tests/test.html` loads `utils.js`, `data.js`, `profile.js` in the same order, then the profile, data, minors, course edits and utils tests.
+`app.html` loads, in order: `js/utils.js`, `js/data.js`, `js/profile.js`, `js/api.js`, `js/app.js`. `js/tour.js` is not on the page: `App.startTour()` adds it the first time the tour is needed (8.12). There are no modules; every top-level `function` and `const` is a global. Later files depend on earlier ones. `tests/test.html` loads `utils.js`, `data.js`, `profile.js` in the same order, then the profile, data, minors, course edits and utils tests.
 
 `index.html` loads `js/utils.js`, `js/api.js` and `js/landing.js`, in that order. `landing.js` is wrapped in an IIFE and uses the globals from the other two: the backend URL, token storage, `apiFetch` and the auth calls from `api.js`; `esc`, `showToast` and the CMU email check from `utils.js`. Both pages therefore share one copy of each.
 
@@ -846,6 +846,20 @@ Tests: `tests/minors.test.js` (selection rules, trees, the double counting limit
 Tests: the planner part of `tests/data.test.js` (linking, filters, choices, grouping, conflicts, campuses, the quick "+ Plan" group) and of `tests/app-views.test.js` (the course card blocks and buttons, replacing a section, a plan saved with part of an offering, the typeahead "+ Plan" in Qatar, the plan views, Remove under "No time listed", a schedule for another semester, conflicts, the navbar label, a shared snapshot); `tests/catalog-data.test.js` plans every offering of the catalog alone and checks that none conflicts with itself.
 
 ---
+
+### 8.12 Tour of the home page
+
+Added December 2, 2026. A new student sees a short tour once the profile step is done: the page dims, one control at a time is lit, a pointer glides to it and clicks, and a card says what it is for ("1 of 7", Skip tour, Back, Next, Done on the last). The steps, in `js/tour.js` (`STEPS`):
+
+1. Search any course (the pointer types "15-122" into the search box; the value is set directly, so nothing is searched, and it is put back when the step ends)
+2. Your requirement tree (the Browse button)
+3. Start from a requirement (the General Education buttons; on a phone, where the block is taller than a third of the window, only the first button)
+4. Saved courses
+5. Schedules
+6. Filters (the semester picker, or the Filters button below 1280 px)
+7. Your programs (the role badge; students only)
+
+A step whose control is not on screen (another role, a narrow window, a control that went away) is left out. When it starts: `_finishOnboarding()` sets `_tourAfterLoad` on a first run (not on an edit), and `loadData()` calls `startTour()` 0.7 s after it draws, only when the home page is on screen (not over a shared schedule link). That happens once per account, so nothing is stored, and no database column was added. "Take the tour" at the foot of the home page (`.home-foot-tour`) starts it again, for anyone. `startTour()` loads `js/tour.js?v=<cf-build tag>` the first time (most visits never need it, so it is not on `app.html` nor in the sign-in page's prefetch list) and then calls `CFTour.start()`. Keyboard: Esc closes it, the arrow keys go back and on, Tab stays in the card, the page's own shortcuts wait. With "reduce motion" set in the system, nothing glides and the example appears at once. Styles: the "Tour of the home page" block at the end of `css/styles.css` (above everything, z-index 2000). Tests: the "tour" tests in `tests/app-views.test.js` (when it starts and when not, the on-demand load, and that every selector of `STEPS` is still in `app.js`); the tour itself was checked in Chrome at 1440, 1280 (dark) and 390 px wide: every card on screen and off its control, the pointer on the control, Back, Done, replay, the arrow keys, Esc, no page errors.
 
 ## 9. Backend walkthrough
 

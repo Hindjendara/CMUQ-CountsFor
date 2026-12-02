@@ -364,6 +364,11 @@ const App = {
       this.renderLeftEmpty();
       this.renderTree();
       this._loadDescriptions();
+      if (this._tourAfterLoad) {
+        this._tourAfterLoad = false;
+        // Only on the home page (not a shared schedule link), after it settles.
+        if (document.querySelector('.home-foot')) setTimeout(() => this.startTour(), 700);
+      }
     } catch (err) {
       console.error(err);
       // Without a catalog the semester picker would keep saying it is loading.
@@ -701,9 +706,27 @@ const App = {
       this.renderLeftEmpty();
       this.renderTree();
     } else {
+      // A new account: the tour of the home page once it is drawn (loadData).
+      this._tourAfterLoad = true;
       this.loadData();
     }
   },
+
+  // ── Tour of the home page (js/tour.js, loaded the first time it is needed) ──
+  startTour() {
+    if (window.CFTour) { window.CFTour.start(); return; }
+    if (this._tourLoading) return;
+    const build = document.querySelector('meta[name="cf-build"]');
+    const tag = build && build.getAttribute('content');
+    const s = document.createElement('script');
+    s.src = 'js/tour.js' + (tag ? '?v=' + encodeURIComponent(tag) : '');
+    s.onload = () => { this._tourLoading = false; if (window.CFTour) window.CFTour.start(); };
+    s.onerror = () => { this._tourLoading = false; showToast('Could not load the tour. Try again in a moment.'); };
+    this._tourLoading = true;
+    document.head.appendChild(s);
+  },
+  _tourAfterLoad: false,
+  _tourLoading: false,
 
   // ══════════════════════════════════════════════════════════
   // AUTH — sign-in result, sign-out
@@ -2200,6 +2223,7 @@ const App = {
           <a class="home-foot-logo" href="https://www.qatar.cmu.edu/" target="_blank" rel="noopener" aria-label="Carnegie Mellon University Qatar">
             <img src="assets/img/cmuq-wordmark.png" alt="" />
           </a>
+          <button type="button" class="home-foot-tour" onclick="App.startTour()">Take the tour</button>
         </footer>
       </div>
     `;

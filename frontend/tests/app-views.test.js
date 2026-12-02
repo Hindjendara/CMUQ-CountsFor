@@ -1476,3 +1476,83 @@ test('navbar: the plan label shows the units once the catalog loads and follows 
   App.setSemester('S27');
   assertEqual(label.textContent, 'Plan · 12u');
 });
+
+// ── Tour of the home page (js/tour.js) ───────────────────────
+function tourApp() {
+  const { App, ctx, document } = loadApp();
+  stubCatalogRequests(ctx);
+  ctx.setTimeout = fn => { fn(); return 0; };
+  let onHome = true;
+  document.querySelector = sel => (sel === '.home-foot' && onHome ? {} : null);
+  let tours = 0;
+  App.startTour = () => { tours++; };
+  const realLoad = App.loadData;
+  let loading = null;
+  App.loadData = function () { loading = realLoad.call(this); return loading; };
+  return { App, tours: () => tours, loaded: () => loading, leaveHome() { onHome = false; } };
+}
+
+const FIRST_RUN = { isEdit: false, role: 'student', roleGroup: 'student', primary: 'CS', secondaries: [], scope: null };
+
+test('tour: it starts once a new student finishes the profile step and the home page is drawn, and only that once', async () => {
+  const t = tourApp();
+  t.App._onboardingState = Object.assign({}, FIRST_RUN);
+  await t.App._finishOnboarding();
+  await t.loaded();
+  assertEqual(t.tours(), 1, 'the tour after the first profile step');
+  await t.App.loadData();
+  assertEqual(t.tours(), 1, 'not again when the catalog loads again');
+});
+
+test('tour: editing the profile later does not start it', async () => {
+  const t = tourApp();
+  await t.App.loadData();
+  t.App._onboardingState = Object.assign({}, FIRST_RUN, { isEdit: true });
+  await t.App._finishOnboarding();
+  assertEqual(t.tours(), 0);
+});
+
+test('tour: a new account opened on a shared schedule link does not get it over the schedule', async () => {
+  const t = tourApp();
+  t.leaveHome();
+  t.App._onboardingState = Object.assign({}, FIRST_RUN);
+  await t.App._finishOnboarding();
+  await t.loaded();
+  assertEqual(t.tours(), 0);
+  assertFalse(t.App._tourAfterLoad, 'and it does not wait for a later page');
+});
+
+test('tour: js/tour.js is loaded when first needed, with the build tag, once', () => {
+  const { App, ctx, document } = loadApp();
+  const added = [];
+  document.head = { appendChild(el) { added.push(el); } };
+  document.querySelector = sel => (sel === 'meta[name="cf-build"]' ? { getAttribute: () => 'release-x' } : null);
+  App.startTour();
+  App.startTour();
+  assertEqual(added.length, 1, 'one script while it loads');
+  assertEqual(added[0].src, 'js/tour.js?v=release-x');
+  let started = 0;
+  ctx.window.CFTour = { start() { started++; } };
+  added[0].onload();
+  App.startTour();
+  assertEqual(started, 2, 'started when it arrives, then at once');
+  assertEqual(added.length, 1);
+  const app = fs.readFileSync(path.join(ROOT, 'app.html'), 'utf8');
+  assertFalse(app.includes('js/tour.js'), 'not on the app page: most visits never need it');
+});
+
+test('tour: the home page offers it again, and every control it points at is still in the app', () => {
+  const src = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
+  assertTrue(src.includes('<button type="button" class="home-foot-tour" onclick="App.startTour()">Take the tour</button>'));
+  const tour = fs.readFileSync(path.join(ROOT, 'js/tour.js'), 'utf8');
+  const sels = new Set();
+  for (const m of tour.matchAll(/(?:find|point): (\[[^\]]*\]|'[^']*')/g)) {
+    for (const q of m[1].matchAll(/'([^']+)'/g)) sels.add(q[1]);
+  }
+  assertTrue(sels.size >= 8, 'read the steps: ' + [...sels].join(' '));
+  for (const sel of sels) {
+    const found = sel.startsWith('#') ? src.includes(`id="${sel.slice(1)}"`)
+      : new RegExp('class="[^"]*\\b' + sel.slice(1) + '\\b').test(src);
+    assertTrue(found, sel + ' is in js/app.js');
+  }
+});
