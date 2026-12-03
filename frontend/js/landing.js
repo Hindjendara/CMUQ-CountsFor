@@ -473,8 +473,8 @@
         '<div class="landing-form-actions landing-sso-actions">' +
         '<a class="landing-submit landing-sso-btn" id="cfSsoBtn" href="' + esc(ssoLoginHref()) + '">Sign in with Andrew ID</a>' +
         '</div>' +
-        // Signing in needs the CMU-Q VPN (CMU-Q IT's rule, on campus too).
-        '<p class="landing-vpn-note"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/></svg><span>Connect to the <strong>CMU-Q VPN</strong> before you sign in.</span></p>' +
+        // Off campus, signing in needs the CMU-Q VPN (CMU-Q IT's rule); on campus it does not.
+        '<p class="landing-vpn-note"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/></svg><span>Off campus? Connect to the <strong>CMU-Q VPN</strong> before you sign in.</span></p>' +
         '</div>',
         'sso'
       );

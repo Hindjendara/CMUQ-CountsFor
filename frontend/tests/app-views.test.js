@@ -1617,6 +1617,6 @@ test('course card: "Offered" has a line for Qatar, Pittsburgh and Remote, nothin
 test('the VPN line: under the CMU sign-in button only (in the app everyone is already connected)', () => {
   const app = fs.readFileSync(path.join(ROOT, 'js/app.js'), 'utf8');
   const landing = fs.readFileSync(path.join(ROOT, 'js/landing.js'), 'utf8');
-  assertTrue(/id="cfSsoBtn"[\s\S]{0,400}<p class="landing-vpn-note">[\s\S]*?Connect to the <strong>CMU-Q VPN<\/strong> before you sign in\./.test(landing), 'sign-in page, under the button');
+  assertTrue(/id="cfSsoBtn"[\s\S]{0,400}<p class="landing-vpn-note">[\s\S]*?Off campus\? Connect to the <strong>CMU-Q VPN<\/strong> before you sign in\./.test(landing), 'sign-in page, under the button');
   assertFalse(/VPN/.test(app), 'nothing about the VPN in the app');
 });

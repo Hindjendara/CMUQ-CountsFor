@@ -958,17 +958,15 @@ a.landing-sso-btn:visited {
   text-align: center;
 }
 
-/* CMU sign-in (view "sso"): signing in needs the CMU-Q VPN. */
+/* CMU sign-in (view "sso"): off campus, signing in needs the CMU-Q VPN. */
 .landing-vpn-note {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
   margin: clamp(12px, 1.8vh, 16px) 0 0;
   font-size: 0.85rem;
-  line-height: 1.35;
+  line-height: 1.4;
   text-align: center;
+  text-wrap: balance;
   color: var(--cf-muted, #6b6b6b);
 }
-.landing-vpn-note svg { flex-shrink: 0; color: var(--cf-red, #C41230); }
-.landing-vpn-note strong { font-weight: 600; color: var(--cf-black, #1a1a1a); }
+/* Inline, so the icon stays next to the first word when the line wraps (phones). */
+.landing-vpn-note svg { display: inline-block; vertical-align: -3px; margin-right: 6px; color: var(--cf-red, #C41230); }
+.landing-vpn-note strong { font-weight: 600; white-space: nowrap; color: var(--cf-black, #1a1a1a); }
